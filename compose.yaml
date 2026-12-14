@@ -1,0 +1,44 @@
+name: datadev-studio
+
+services:
+  backend:
+    build: ./backend
+    environment:
+      DB_HOST: shared-postgres
+      DB_PORT: "5432"
+      DB_NAME: datadev
+      DB_USER: datadev
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_CODE_MODEL: ${DEEPSEEK_CODE_MODEL:-deepseek-flash}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+      DEEPSEEK_DIAGNOSIS_CONTEXT_TOKENS: ${DEEPSEEK_DIAGNOSIS_CONTEXT_TOKENS:-64000}
+      DEEPSEEK_DIAGNOSIS_INPUT_USD_PER_MILLION: ${DEEPSEEK_DIAGNOSIS_INPUT_USD_PER_MILLION:-}
+      DEEPSEEK_DIAGNOSIS_OUTPUT_USD_PER_MILLION: ${DEEPSEEK_DIAGNOSIS_OUTPUT_USD_PER_MILLION:-}
+      DOLPHINSCHEDULER_DIAGNOSIS_VERSIONS: ${DOLPHINSCHEDULER_DIAGNOSIS_VERSIONS:-}
+      DOLPHINSCHEDULER_TEST_ORIGINS: ${DOLPHINSCHEDULER_TEST_ORIGINS:-http://host.docker.internal:12345}
+      BYTEBASE_TEST_ORIGINS: ${BYTEBASE_TEST_ORIGINS:-http://host.docker.internal:8080}
+      PLATFORM_CREDENTIAL_KEY: ${PLATFORM_CREDENTIAL_KEY:-}
+      DB_PASSWORD: ${DATADEV_DB_PASSWORD:?Set DATADEV_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${DATADEV_BACKEND_PORT:-8001}:8000"
+    networks: [default, data]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=4).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${DATADEV_FRONTEND_PORT:-5174}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+networks:
+  data:
+    name: data-network
+    external: true
